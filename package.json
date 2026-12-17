@@ -1,0 +1,11 @@
+{
+  "name": "magpie-codex-persistent",
+  "version": "0.1.0",
+  "description": "Magpie passthrough provider plugin exposing GPT-6.3 Astra Codex Persistent mode to Hermes and any Responses API client",
+  "type": "module",
+  "main": "index.mjs",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
