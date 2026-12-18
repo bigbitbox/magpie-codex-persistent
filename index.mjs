@@ -7,16 +7,18 @@ import {
   buildUpstreamHeaders,
   createCatalogReader,
   createPersistentStateStore,
+  resolveModelLimits,
   rewritePersistentRequest,
 } from './lib/persistent.mjs'
 
-function makeModelDefs(baseUrl, modelMap) {
+function makeModelDefs(baseUrl, modelMap, catalogReader) {
   const out = {}
   for (const [alias, upstream] of Object.entries(modelMap)) {
+    const limit = resolveModelLimits(upstream, catalogReader)
     out[alias] = {
       id: alias,
       name: `${alias} (Persistent -> ${upstream})`,
-      limit: { context: 1000000, output: 128000 },
+      limit,
       tool_call: true,
       api: { id: alias, url: baseUrl, npm: '@ai-sdk/openai' },
       capabilities: {
@@ -122,7 +124,7 @@ export async function CodexPersistentPlugin(_ctx, options = {}) {
         npm: '@ai-sdk/openai',
         api: providerBaseUrl,
         passthrough: true,
-        models: makeModelDefs(providerBaseUrl, currentModelMap()),
+        models: makeModelDefs(providerBaseUrl, currentModelMap(), catalogReader),
       }
     },
 
@@ -160,7 +162,7 @@ export async function CodexPersistentPlugin(_ctx, options = {}) {
     provider: {
       id: PROVIDER_ID,
       async models() {
-        return makeModelDefs(providerBaseUrl, currentModelMap())
+        return makeModelDefs(providerBaseUrl, currentModelMap(), catalogReader)
       },
     },
   }

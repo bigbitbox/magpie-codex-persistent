@@ -5,12 +5,15 @@ import path from 'node:path'
 import test from 'node:test'
 
 import {
+  DEFAULT_CONTEXT_WINDOW,
+  DEFAULT_MAX_OUTPUT_TOKENS,
   FALLBACK_MODEL_MAP,
   aliasForUpstreamSlug,
   buildModelMap,
   buildUpstreamHeaders,
   createCatalogReader,
   createPersistentStateStore,
+  resolveModelLimits,
   rewritePersistentRequest,
 } from '../lib/persistent.mjs'
 
@@ -53,6 +56,7 @@ test('auto-discovers persistent models from catalog and merges explicit options'
         models: [
           {
             slug: 'codex/gpt-6.3-astra',
+            context_window: 872000,
             supported_reasoning_levels: [{ effort: 'high' }, { effort: 'persistent' }],
             model_messages: {
               persistent_turn_budget: {
@@ -65,7 +69,14 @@ test('auto-discovers persistent models from catalog and merges explicit options'
           },
           {
             slug: 'node-b/codex/gpt-6.3-astra',
+            context_window: 922000,
+            max_output_tokens: 64000,
             supported_reasoning_levels: ['low', 'persistent'],
+          },
+          {
+            slug: 'codex-persistent/gpt-6.3-astra',
+            context_window: 1000000,
+            supported_reasoning_levels: ['high', 'persistent'],
           },
           {
             slug: 'codex/gpt-6.2-sol',
@@ -84,6 +95,18 @@ test('auto-discovers persistent models from catalog and merges explicit options'
     assert.deepEqual(discovered, {
       'gpt-6.3-astra': 'codex/gpt-6.3-astra',
       'node-b-gpt-6.3-astra': 'node-b/codex/gpt-6.3-astra',
+    })
+    assert.deepEqual(resolveModelLimits('codex/gpt-6.3-astra', reader), {
+      context: 872000,
+      output: DEFAULT_MAX_OUTPUT_TOKENS,
+    })
+    assert.deepEqual(resolveModelLimits('node-b/codex/gpt-6.3-astra', reader), {
+      context: 922000,
+      output: 64000,
+    })
+    assert.deepEqual(resolveModelLimits('missing/gpt-6.3-astra', reader), {
+      context: DEFAULT_CONTEXT_WINDOW,
+      output: DEFAULT_MAX_OUTPUT_TOKENS,
     })
 
     const withOverride = buildModelMap({ models: { custom: 'team/codex/gpt-6.3-astra' } }, reader)
